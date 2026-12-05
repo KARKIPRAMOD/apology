@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>I'm sorry</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;1,9..144,300&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --pw: 400px;            /* page width, set by script */
+    --ph: 560px;            /* page height, set by script */
+    --paper: #fffaf2;
+    --ink: #2b2420;
+    --soft: #7a6a60;
+    --accent: #c0584a;
+    --cover: #7a2e2a;
+    --gold: #e9c99b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    background: radial-gradient(ellipse at center, #3a2a26 0%, #1f1714 100%);
+    color: var(--ink);
+    font-family: "Inter", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 22px; user-select: none; -webkit-user-select: none;
+  }
+
+  /* ---------- book mechanics ---------- */
+  .stage { position: relative; height: var(--ph); perspective: 2200px; }
+  .stage.spread { width: calc(var(--pw) * 2); }
+  .stage.single { width: var(--pw); }
+  .book {
+    position: absolute; inset: 0;
+    transition: transform .9s cubic-bezier(.4,.1,.2,1);
+  }
+  .leaf {
+    position: absolute; top: 0; width: var(--pw); height: var(--ph);
+    transform-style: preserve-3d; transform-origin: left center;
+    transition: transform .9s cubic-bezier(.4,.1,.2,1), opacity .35s ease .55s;
+    cursor: pointer;
+  }
+  .spread .leaf { left: 50%; }
+  .single .leaf { left: 0; }
+  .leaf.flipped { transform: rotateY(-180deg); }
+  .single .leaf.flipped { opacity: 0; pointer-events: none; }
+  .face {
+    position: absolute; inset: 0; overflow: hidden;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    background: var(--paper);
+    box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  }
+  .face.back { transform: rotateY(180deg); }
+  /* spine shading */
+  .face.front::after, .face.back::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+  }
+  .face.front::after { background: linear-gradient(to right, rgba(0,0,0,.13), rgba(0,0,0,0) 9%); }
+  .face.back::after  { background: linear-gradient(to left,  rgba(0,0,0,.13), rgba(0,0,0,0) 9%); }
+  .face.front { border-radius: 0 6px 6px 0; }
+  .face.back  { border-radius: 6px 0 0 6px; }
+
+  /* ---------- page content ---------- */
+  .pg {
+    position: absolute; inset: 0;
+    padding: 11% 10%;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    text-align: center;
+    font-size: calc(var(--pw) * 0.037);
+    line-height: 1.65;
+  }
+  .pg h1, .pg h2 { font-family: "Fraunces", Georgia, serif; font-weight: 300; line-height: 1.15; }
+  .pg h1 { font-size: 2.6em; }
+  .pg h1 em { color: var(--accent); }
+  .pg h2 { font-size: 1.6em; margin-bottom: .9em; }
+  .pg p, .pg li { overflow-wrap: break-word; max-width: 100%; }
+  .pg p { margin-bottom: .8em; }
+  .pg.text { text-align: left; align-items: stretch; }
+  .pg.text h2 { text-align: center; }
+  .hand { font-family: "Caveat", cursive; font-size: 1.5em; color: var(--soft); line-height: 1.2; }
+  .num {
+    position: absolute; bottom: 4.5%; left: 0; right: 0; text-align: center;
+    font-family: "Fraunces", serif; font-size: .75em; color: var(--soft); opacity: .7;
+  }
+  ul.promises { list-style: none; text-align: left; width: 100%; }
+  ul.promises li {
+    border-left: 3px solid var(--accent);
+    padding: .5em .8em; margin-bottom: .7em;
+    background: rgba(192, 88, 74, .06); border-radius: 0 8px 8px 0;
+  }
+
+  /* polaroids */
+  .polaroid {
+    background: #fff; padding: 4% 4% 13%;
+    box-shadow: 0 4px 14px rgba(0,0,0,.18);
+    position: relative;
+  }
+  .polaroid img { display: block; width: 100%; aspect-ratio: 3/4; object-fit: cover; }
+  .polaroid.land img { aspect-ratio: 4/3; }
+  .polaroid .hand { position: absolute; left: 0; right: 0; bottom: 1.5%; text-align: center; font-size: 1.25em; }
+  .tape::before {
+    content: ""; position: absolute; top: -4%; left: 50%; width: 34%; height: 7%;
+    transform: translateX(-50%) rotate(-3deg);
+    background: rgba(233, 201, 155, .75);
+  }
+  .one .polaroid { width: 74%; transform: rotate(-2deg); }
+  .one .polaroid.land { width: 86%; }
+  .two { padding: 0; }
+  .two .polaroid { position: absolute; width: 58%; }
+  .two .polaroid.land { width: 70%; }
+  .two .polaroid:nth-child(1) { top: 7%; left: 7%; transform: rotate(-5deg); }
+  .two .polaroid:nth-child(2) { bottom: 8%; right: 7%; transform: rotate(4deg); }
+
+  /* covers */
+  .face.cover-face { background: var(--cover); }
+  .face.cover-face::after { background: linear-gradient(to right, rgba(0,0,0,.35), rgba(255,255,255,.06) 6%, rgba(0,0,0,0) 12%) !important; }
+  .face.back.cover-face::after { background: linear-gradient(to left, rgba(0,0,0,.35), rgba(0,0,0,0) 10%) !important; }
+  .cover { color: var(--gold); border: 2px solid rgba(233,201,155,.45); margin: 6%; inset: 0; position: absolute; }
+  .cover h1 { font-size: 2.3em; }
+  .cover h1 em { color: #fff; }
+  .cover .polaroid { width: 58%; margin-bottom: 9%; transform: rotate(-3deg); }
+  .cover .sub { font-family: "Fraunces", serif; font-style: italic; opacity: .85; margin-top: .6em; }
+  .heart { width: 1.4em; height: 1.4em; color: var(--accent); margin-top: 1em; animation: beat 2.4s ease-in-out infinite; }
+  .cover .heart { color: var(--gold); }
+  @keyframes beat { 0%,100% { transform: scale(1); } 15% { transform: scale(1.18); } 30% { transform: scale(1); } }
+  .blank { background:
+      repeating-linear-gradient(to bottom, transparent 0 calc(var(--ph) / 22 - 1px), rgba(122,106,96,.08) calc(var(--ph) / 22 - 1px) calc(var(--ph) / 22)); }
+
+  /* ---------- controls ---------- */
+  .controls { display: flex; align-items: center; gap: 18px; color: var(--gold); font-size: 14px; }
+  .controls button {
+    background: none; border: 1px solid rgba(233,201,155,.5); color: var(--gold);
+    width: 40px; height: 40px; border-radius: 50%; font-size: 18px; cursor: pointer;
+    transition: background .2s, opacity .2s;
+  }
+  .controls button:hover:not(:disabled) { background: rgba(233,201,155,.12); }
+  .controls button.off { opacity: .35; text-decoration: line-through; }
+  .controls button:disabled { opacity: .25; cursor: default; }
+  .hint { color: rgba(233,201,155,.6); font-size: 13px; letter-spacing: .06em; transition: opacity .5s; }
+  @media (prefers-reduced-motion: reduce) {
+    .leaf, .book { transition: none !important; }
+    .heart { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage"><div class="book" id="book"></div></div>
+<div class="controls">
+  <button id="prev" aria-label="Previous page">&#8249;</button>
+  <span id="count"></span>
+  <button id="next" aria-label="Next page">&#8250;</button>
+  <button id="sound" aria-label="Sound on or off" title="Sound">&#9835;</button>
+</div>
+<div class="hint" id="hint">tap the book to open it</div>
+
+<!-- The pages of the book, in order. Keep the number of pages even (last one is the back cover). -->
+<template id="pages">
+
+  <!-- front cover -->
+  <div class="pg cover" data-cover>
+    <div class="polaroid tape"><img src="photos/image6.jpg" alt="Us, smiling together"></div>
+    <h1>For <em>Alisha</em></h1>
+    <p class="sub">a little book of sorry</p>
+  </div>
+
+  <div class="pg">
+    <h1>I'm <em>sorry.</em></h1>
+    <svg class="heart" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-10-9.4C.4 8.3 2.3 4.5 6 4.5c2.1 0 3.4 1.1 4 2.1.6-1 1.9-2.1 4-2.1 3.7 0 5.6 3.8 4 7.1C19.5 16.4 12 21 12 21z"/></svg>
+    <p class="hand" style="margin-top:1.2em">please read till the end</p>
+  </div>
+
+  <div class="pg">
+    <h2>I'm sorry, Alisha.</h2>
+    <p>I'm sorry for hurting you.</p>
+    <p>I'm sorry for the way I talked to you.</p>
+    <p>I'm sorry for all these days of fighting.</p>
+  </div>
+
+  <div class="pg one">
+    <div class="polaroid land tape"><img src="photos/image2.jpg" alt="Us out at night"></div>
+  </div>
+
+  <div class="pg">
+    <h2>How I feel</h2>
+    <p>These days without you have been so hard.</p>
+    <p>I miss your voice.<br>I miss your smile.<br>I miss us.</p>
+    <p class="hand">Everything feels empty without you.</p>
+  </div>
+
+  <div class="pg one">
+    <div class="polaroid tape"><img src="photos/image7.jpg" alt="Us at a café"></div>
+  </div>
+
+  <div class="pg">
+    <h2>Sorry for…</h2>
+    <ul class="promises">
+      <li>every word that hurt you.</li>
+      <li>not listening when you needed me.</li>
+      <li>the days we lost being angry.</li>
+    </ul>
+  </div>
+
+  <div class="pg two">
+    <div class="polaroid tape"><img src="photos/image.jpg" alt="Us"></div>
+    <div class="polaroid land tape"><img src="photos/image5.jpg" alt="Us on the bike"></div>
+  </div>
+
+  <div class="pg">
+    <h1 style="font-size:2em">I really<br><em>love you.</em></h1>
+    <p style="margin-top:1em">More than I know how to say.</p>
+    <p class="hand">You are the best part of my life.</p>
+  </div>
+
+  <div class="pg one">
+    <div class="polaroid tape"><img src="photos/image3.jpg" alt="Us"></div>
+  </div>
+
+  <div class="pg two">
+    <div class="polaroid land tape"><img src="photos/image8.jpg" alt="Us in hoodies"></div>
+    <div class="polaroid tape"><img src="photos/image9.jpg" alt="Us"></div>
+  </div>
+
+  <div class="pg two">
+    <div class="polaroid tape"><img src="photos/image1.jpg" alt="Us at night"></div>
+    <div class="polaroid tape"><img src="photos/image4.jpg" alt="Us"></div>
+  </div>
+
+  <div class="pg">
+    <h2>I can't lose you, Alisha.</h2>
+    <p>I love you so much.</p>
+    <p>I'm sorry. I'm really, really sorry.</p>
+    <svg class="heart" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-10-9.4C.4 8.3 2.3 4.5 6 4.5c2.1 0 3.4 1.1 4 2.1.6-1 1.9-2.1 4-2.1 3.7 0 5.6 3.8 4 7.1C19.5 16.4 12 21 12 21z"/></svg>
+  </div>
+
+  <!-- back cover -->
+  <div class="pg cover" data-cover>
+    <svg class="heart" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-10-9.4C.4 8.3 2.3 4.5 6 4.5c2.1 0 3.4 1.1 4 2.1.6-1 1.9-2.1 4-2.1 3.7 0 5.6 3.8 4 7.1C19.5 16.4 12 21 12 21z"/></svg>
+  </div>
+
+</template>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const book = document.getElementById('book');
+  const prevBtn = document.getElementById('prev');
+  const nextBtn = document.getElementById('next');
+  const count = document.getElementById('count');
+  const hint = document.getElementById('hint');
+  const pages = [...document.getElementById('pages').content.children];
+
+  let spread = null, leaves = [], flipped = 0;
+
+  function size() {
+    const isSpread = innerWidth >= 860 && innerWidth > innerHeight;
+    const availW = isSpread ? (innerWidth - 60) / 2 : innerWidth - 32;
+    const availH = innerHeight - 130;
+    const pw = Math.floor(Math.min(availW, availH / 1.4, 460));
+    document.documentElement.style.setProperty('--pw', pw + 'px');
+    document.documentElement.style.setProperty('--ph', Math.floor(pw * 1.4) + 'px');
+    if (isSpread !== spread) {
+      // keep roughly the same place in the book when switching layouts
+      if (spread !== null) flipped = isSpread ? Math.ceil(flipped / 2) : Math.max(0, flipped * 2 - 1);
+      spread = isSpread;
+      build();
+    }
+  }
+
+  function face(page, side, num) {
+    const f = document.createElement('div');
+    f.className = 'face ' + side;
+    if (page) {
+      const p = page.cloneNode(true);
+      if (page.hasAttribute('data-cover')) f.classList.add('cover-face');
+      else if (num) p.insertAdjacentHTML('beforeend', `<span class="num">${num}</span>`);
+      f.appendChild(p);
+    } else {
+      f.classList.add('blank');
+    }
+    return f;
+  }
+
+  function build() {
+    stage.className = 'stage ' + (spread ? 'spread' : 'single');
+    book.innerHTML = '';
+    leaves = [];
+    const n = spread ? Math.ceil(pages.length / 2) : pages.length;
+    for (let i = 0; i < n; i++) {
+      const leaf = document.createElement('div');
+      leaf.className = 'leaf';
+      if (spread) {
+        leaf.append(face(pages[2 * i], 'front', 2 * i), face(pages[2 * i + 1], 'back', 2 * i + 1));
+      } else {
+        leaf.append(face(pages[i], 'front', i), face(null, 'back'));
+      }
+      book.appendChild(leaf);
+      leaves.push(leaf);
+    }
+    flipped = Math.min(flipped, leaves.length - (spread ? 0 : 1));
+    render(null);
+  }
+
+  function render(moving) {
+    const n = leaves.length;
+    leaves.forEach((leaf, i) => {
+      leaf.classList.toggle('flipped', i < flipped);
+      leaf.style.zIndex = i === moving ? 1000 : (i < flipped ? i + 1 : n - i);
+    });
+    if (moving !== null) {
+      setTimeout(() => {
+        const leaf = leaves[moving];
+        if (leaf) leaf.style.zIndex = moving < flipped ? moving + 1 : n - moving;
+      }, 900);
+    }
+    // centre the closed book in spread mode
+    if (spread) {
+      const shift = flipped === 0 ? -25 : flipped === n ? 25 : 0;
+      book.style.transform = `translateX(${shift}%)`;
+    } else {
+      book.style.transform = 'none';
+    }
+    const max = spread ? n : n - 1;
+    prevBtn.disabled = flipped === 0;
+    nextBtn.disabled = flipped >= max;
+    count.textContent = `${flipped + 1} / ${max + 1}`;
+  }
+
+  function next() {
+    const max = spread ? leaves.length : leaves.length - 1;
+    if (flipped >= max) return;
+    flipped++;
+    render(flipped - 1);
+    pageSound();
+    hint.style.opacity = 0;
+  }
+  function prev() {
+    if (flipped === 0) return;
+    flipped--;
+    render(flipped);
+    pageSound();
+  }
+
+  prevBtn.addEventListener('click', prev);
+  nextBtn.addEventListener('click', next);
+  stage.addEventListener('click', (e) => {
+    const r = stage.getBoundingClientRect();
+    (e.clientX - r.left < r.width / 2 && flipped > 0) ? prev() : next();
+  });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') next();
+    if (e.key === 'ArrowLeft') prev();
+  });
+  let tx = null;
+  stage.addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; }, { passive: true });
+  stage.addEventListener('touchend', (e) => {
+    if (tx === null) return;
+    const dx = e.changedTouches[0].clientX - tx;
+    tx = null;
+    if (Math.abs(dx) > 40) { e.preventDefault(); dx < 0 ? next() : prev(); }
+  });
+
+
+  /* ---------- soft romantic guitar tune (made in the browser, starts on the first tap) ---------- */
+  const soundBtn = document.getElementById('sound');
+  let ctx = null, master = null, muted = false, started = false;
+  const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+  function startAudio() {
+    if (started) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    started = true;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain();
+    master.gain.value = 0;
+    master.gain.linearRampToValueAtTime(muted ? 0 : 0.9, ctx.currentTime + 4);
+    // soft room reverb
+    const verb = ctx.createConvolver();
+    const irLen = ctx.sampleRate * 2.8, ir = ctx.createBuffer(2, irLen, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = ir.getChannelData(c);
+      for (let i = 0; i < irLen; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / irLen, 3);
+    }
+    verb.buffer = ir;
+    const wet = ctx.createGain(); wet.gain.value = 0.35;
+    master.connect(ctx.destination);
+    master.connect(verb); verb.connect(wet); wet.connect(ctx.destination);
+    nextBar = ctx.currentTime + 0.3;
+    scheduleBar();
+  }
+
+  // plucked guitar string (Karplus-Strong)
+  const pluckCache = {};
+  function pluckBuffer(m) {
+    if (pluckCache[m]) return pluckCache[m];
+    const sr = ctx.sampleRate, N = Math.round(sr / hz(m)), len = Math.floor(sr * 3);
+    const buf = ctx.createBuffer(1, len, sr), d = buf.getChannelData(0);
+    let prev = 0;
+    for (let n = 0; n < N; n++) { prev = prev * 0.6 + (Math.random() * 2 - 1) * 0.4; d[n] = prev; }
+    for (let n = N; n < len; n++) d[n] = 0.996 * 0.5 * (d[n - N] + (n - N - 1 >= 0 ? d[n - N - 1] : 0));
+    for (let n = len - 2000; n < len; n++) d[n] *= (len - n) / 2000;
+    return (pluckCache[m] = buf);
+  }
+  function pluck(m, t, vol) {
+    const src = ctx.createBufferSource(); src.buffer = pluckBuffer(m);
+    const g = ctx.createGain(); g.gain.value = vol;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
+    src.connect(lp); lp.connect(g); g.connect(master);
+    src.start(t);
+  }
+  // soft humming melody voice
+  function sing(m, t, len, vol) {
+    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800;
+    o.type = 'triangle'; o2.type = 'sine';
+    o.frequency.value = hz(m); o2.frequency.value = hz(m) * 1.003;
+    const vib = ctx.createOscillator(), vg = ctx.createGain();
+    vib.frequency.value = 5; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(hz(m) * 0.006, t + 0.4);
+    vib.connect(vg); vg.connect(o.frequency); vg.connect(o2.frequency);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.08);
+    g.gain.setValueAtTime(vol, t + len * 0.7);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.5);
+    o.connect(lp); o2.connect(lp); lp.connect(g); g.connect(master);
+    [o, o2, vib].forEach(x => { x.start(t); x.stop(t + len + 0.6); });
+  }
+
+  // slow 6/8 feel in D: D - A - Bm - G
+  const EIGHTH = 0.32;
+  const CHORDS = [[50, 57, 62, 66, 69], [45, 52, 57, 61, 64], [47, 54, 59, 62, 66], [43, 50, 55, 59, 62]];
+  const PICK = [0, 2, 3, 4, 3, 2];
+  // [note, start (eighths), length (eighths)]
+  const MELODY = [
+    [[66, 0, 2], [64, 2, 1], [62, 3, 3]],
+    [[64, 0, 2], [61, 2, 1], [57, 3, 3]],
+    [[62, 0, 1], [66, 1, 2], [69, 3, 2], [66, 5, 1]],
+    [[67, 0, 2], [66, 2, 1], [64, 3, 3]],
+    [[69, 0, 3], [66, 3, 1], [64, 4, 2]],
+    [[64, 0, 2], [66, 2, 1], [64, 3, 1], [61, 4, 2]],
+    [[62, 0, 2], [59, 2, 1], [62, 3, 3]],
+    [[59, 0, 2], [57, 2, 1], [62, 3, 3]]
+  ];
+  let bar = 0, nextBar = 0;
+  function scheduleBar() {
+    const t = nextBar, chord = CHORDS[bar % 4];
+    PICK.forEach((k, i) => pluck(chord[k], t + i * EIGHTH + Math.random() * 0.012, i === 0 ? 0.5 : 0.32));
+    // guitar alone for the first 4 bars, then the melody comes in
+    if (bar >= 4) MELODY[(bar - 4) % 8].forEach(([m, s, l]) => sing(m, t + s * EIGHTH, l * EIGHTH, 0.05));
+    bar++;
+    nextBar += EIGHTH * 6;
+    setTimeout(scheduleBar, Math.max(0, (nextBar - ctx.currentTime - 0.4) * 1000));
+  }
+
+  // soft paper rustle when a page turns
+  function pageSound() {
+    if (!ctx || muted) return;
+    const len = 0.45, buf = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(Math.sin(Math.PI * i / d.length), 2);
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2200; f.Q.value = 0.6;
+    const g = ctx.createGain(); g.gain.value = 0.06;
+    src.connect(f); f.connect(g); g.connect(ctx.destination);
+    src.start();
+  }
+
+  soundBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    muted = !muted;
+    soundBtn.classList.toggle('off', muted);
+    startAudio();
+    master.gain.cancelScheduledValues(ctx.currentTime);
+    master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
+    master.gain.linearRampToValueAtTime(muted ? 0 : 0.9, ctx.currentTime + 0.6);
+  });
+  ['click', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, startAudio, { once: true }));
+
+  addEventListener('resize', size);
+  size();
+})();
+</script>
+</body>
+</html>

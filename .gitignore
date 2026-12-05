@@ -1,0 +1,3 @@
+# full-size originals; the site uses the smaller copies in photos/
+/image*.jpg
+.vscode/
