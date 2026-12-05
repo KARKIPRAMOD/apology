@@ -68,13 +68,19 @@
     padding: 11% 10%;
     display: flex; flex-direction: column; justify-content: center; align-items: center;
     text-align: center;
-    font-size: calc(var(--pw) * 0.037);
+    font-size: var(--fs, 15px);
     line-height: 1.65;
   }
   .pg h1, .pg h2 { font-family: "Fraunces", Georgia, serif; font-weight: 300; line-height: 1.15; }
   .pg h1 { font-size: 2.6em; }
   .pg h1 em { color: var(--accent); }
   .pg h2 { font-size: 1.6em; margin-bottom: .9em; }
+  body.phone .pg { padding: 12% 8%; line-height: 1.5; }
+  body.phone .pg h1 { font-size: 2.1em; }
+  body.phone .pg h2 { font-size: 1.4em; margin-bottom: .6em; }
+  body.phone .pg p { margin-bottom: .55em; }
+  body.phone .cover h1 { font-size: 1.9em; }
+  body.phone .num { bottom: 2.5%; }
   .pg p, .pg li { overflow-wrap: break-word; max-width: 100%; }
   .pg p { margin-bottom: .8em; }
   .pg.text { text-align: left; align-items: stretch; }
@@ -255,12 +261,18 @@
   let spread = null, leaves = [], flipped = 0;
 
   function size() {
-    const isSpread = innerWidth >= 860 && innerWidth > innerHeight;
-    const availW = isSpread ? (innerWidth - 60) / 2 : innerWidth - 32;
+    // always open as a two-page book, on phones too
+    const isSpread = true;
+    const phone = innerWidth < 700;
+    const ratio = phone ? 1.6 : 1.4;          // taller pages on phones to fit the text
+    const availW = (innerWidth - (phone ? 12 : 60)) / 2;
     const availH = innerHeight - 130;
-    const pw = Math.floor(Math.min(availW, availH / 1.4, 460));
+    const pw = Math.floor(Math.min(availW, availH / ratio, 460));
+    const fs = Math.max(pw * 0.037, Math.min(pw * 0.06, 11.5));  // keep text readable on small pages
+    document.body.classList.toggle('phone', phone);
     document.documentElement.style.setProperty('--pw', pw + 'px');
-    document.documentElement.style.setProperty('--ph', Math.floor(pw * 1.4) + 'px');
+    document.documentElement.style.setProperty('--ph', Math.floor(pw * ratio) + 'px');
+    document.documentElement.style.setProperty('--fs', fs + 'px');
     if (isSpread !== spread) {
       // keep roughly the same place in the book when switching layouts
       if (spread !== null) flipped = isSpread ? Math.ceil(flipped / 2) : Math.max(0, flipped * 2 - 1);
